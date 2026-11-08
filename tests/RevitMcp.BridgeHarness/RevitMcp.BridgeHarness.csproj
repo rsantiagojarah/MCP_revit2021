@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RevitMcp.Contracts\RevitMcp.Contracts.csproj" />
+    <Compile Include="..\..\src\RevitMcp.Addin\BridgeListener.cs" Link="BridgeListener.cs" />
+    <Compile Include="..\..\src\RevitMcp.Addin\Json.cs" Link="Json.cs" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+</Project>

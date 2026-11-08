@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup Condition="'$(UseLocalFrameworkReferences)' == 'true' and '$(TargetFramework)' == 'net48'">
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <FrameworkPathOverride>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
+  </PropertyGroup>
+  <Target Name="UseInstalledFrameworkForLocalVerification" BeforeTargets="GetReferenceAssemblyPaths"
+          Condition="'$(UseLocalFrameworkReferences)' == 'true' and '$(TargetFramework)' == 'net48'">
+    <PropertyGroup>
+      <_TargetFrameworkDirectories>$(FrameworkPathOverride)</_TargetFrameworkDirectories>
+      <_FullFrameworkReferenceAssemblyPaths>$(FrameworkPathOverride)</_FullFrameworkReferenceAssemblyPaths>
+      <TargetFrameworkDirectory>$(FrameworkPathOverride)</TargetFrameworkDirectory>
+    </PropertyGroup>
+  </Target>
+</Project>

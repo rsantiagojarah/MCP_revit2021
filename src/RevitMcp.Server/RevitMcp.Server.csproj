@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(ServerTargetFramework)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.2.0</Version>
+    <UseOfficialMcpSdk Condition="'$(UseOfficialMcpSdk)' == ''">true</UseOfficialMcpSdk>
+    <DefineConstants Condition="'$(UseOfficialMcpSdk)' == 'true'">$(DefineConstants);OFFICIAL_MCP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RevitMcp.Contracts\RevitMcp.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseOfficialMcpSdk)' == 'true'">
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="ModelContextProtocol" Version="1.3.0" />
+  </ItemGroup>
+</Project>
