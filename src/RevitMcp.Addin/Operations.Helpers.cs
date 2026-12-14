@@ -16,6 +16,7 @@ internal sealed partial class RevitOperations
     {
         CheckRevision(doc, args);
         if (TryParameters(app, doc, args, request, out var parameter)) return parameter!;
+        if (TryFamilyForms(app, doc, args, request, out var familyForm)) return familyForm!;
         if (TryFamilyAuthoring(app, doc, args, request, out var family)) return family!;
         if (TryQuantities(doc, args, request, out var quantity)) return quantity!;
         if (TryRead(app, doc, args, request.Operation, out var read)) return read!;
@@ -25,6 +26,10 @@ internal sealed partial class RevitOperations
         if (TryViews(app, doc, args, request, out var view)) return view!;
         if (TryMep(app, doc, args, request, out var mep)) return mep!;
         if (TryFiles(app, doc, args, request, out var file)) return file!;
+        if (TryWallConstraints(app, doc, args, request, out var wallConstraint)) return wallConstraint!;
+        if (TryOpenings(app, doc, args, request, out var opening)) return opening!;
+        if (TryGeometryEdit(app, doc, args, request, out var geometryEdit)) return geometryEdit!;
+        if (TryRailingsCurtain(app, doc, args, request, out var railing)) return railing!;
         throw new ToolException("UNKNOWN_OPERATION", "La DLL cargada no implementa esta operacion. Reinicia Revit si instalaste una actualizacion.");
     }
 

@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>$(ServerTargetFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <UseOfficialMcpSdk Condition="'$(UseOfficialMcpSdk)' == ''">true</UseOfficialMcpSdk>
     <DefineConstants Condition="'$(UseOfficialMcpSdk)' == 'true'">$(DefineConstants);OFFICIAL_MCP</DefineConstants>
   </PropertyGroup>

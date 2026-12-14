@@ -17,33 +17,7 @@ public static partial class ToolCatalog
         JsonObject Fields() => ArrayOf(Text("Selector bip:NOMBRE, id:ID o name:Nombre de campo de tabla.", 256), 1, 50);
         JsonObject Connector() => Obj(new JsonObject { ["elementId"] = Id(), ["connectorId"] = Integer(0, int.MaxValue) }, new[] { "elementId", "connectorId" });
         void Add(string name, string description, JsonObject? extra = null, string[]? required = null, bool write = false, bool global = false, bool paged = false)
-        {
-            var properties = new JsonObject { ["instanceId"] = Text("Instancia devuelta por list_revit_instances.", 32, "^[a-f0-9]{32}$") };
-            var needed = new List<string> { "instanceId" };
-            if (!global)
-            {
-                properties["documentId"] = Text("Documento de sesion devuelto por list_documents.", 32, "^[a-f0-9]{32}$");
-                needed.Add("documentId");
-                properties["expectedRevision"] = Integer(0, int.MaxValue, "Obligatoria para aplicar cambios; usar la revision de la previsualizacion.");
-            }
-            if (paged)
-            {
-                properties["limit"] = Integer(1, 200, "Limite de pagina; predeterminado 100.");
-                properties["afterId"] = Integer(0, int.MaxValue, "Cursor de la pagina anterior.");
-            }
-            if (write)
-            {
-                properties["operationId"] = Text("GUID unico para aplicar y recuperar el resultado sin duplicar efectos.", 36, "^[a-fA-F0-9-]{32,36}$");
-                properties["dryRun"] = new JsonObject { ["type"] = "boolean", ["default"] = true,
-                    ["description"] = "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision." };
-                description += " Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.";
-            }
-            if (extra != null) foreach (var property in extra) properties[property.Key] = property.Value?.DeepClone();
-            if (required != null) needed.AddRange(required);
-            tools.Add(JsonSerializer.SerializeToElement(new JsonObject { ["name"] = name, ["description"] = description,
-                ["inputSchema"] = Obj(properties, needed.ToArray()), ["annotations"] = new JsonObject {
-                    ["readOnlyHint"] = !write, ["destructiveHint"] = write, ["idempotentHint"] = true, ["openWorldHint"] = false } }));
-        }
+            => AddTool(tools, name, description, extra, required, write, global, paged);
 
         Add("get_application_info", "Version, documento activo, grupos de funciones y limitaciones del complemento realmente cargado.", global: true);
         Add("get_active_view", "Informacion de la vista activa y sus propiedades principales.");
@@ -78,12 +52,12 @@ public static partial class ToolCatalog
         Add("duplicate_type", "Duplica un tipo con un nombre nuevo.", new JsonObject { ["typeId"] = Id(), ["name"] = Text("Nombre del nuevo tipo.", 250) }, new[] { "typeId", "name" }, write: true);
 
         Add("create_levels", "Crea niveles con cotas absolutas en unit.", new JsonObject { ["levels"] = ArrayOf(Obj(new JsonObject { ["name"] = Text("Nombre unico.", 250), ["elevation"] = Number(-100000, 100000, "Cota absoluta.") }, new[] { "name", "elevation" }), 1, 100), ["unit"] = Unit() }, new[] { "levels" }, write: true);
-        Add("create_grids", "Crea ejes rectos horizontales; los puntos de cada segmento deben estar en el mismo plano Z.", new JsonObject { ["segments"] = Segments(), ["names"] = ArrayOf(Text("Nombre de eje.", 100), 1, 100), ["unit"] = Unit() }, new[] { "segments" }, write: true);
-        Add("create_walls", "Crea muros basicos por segmentos horizontales en el nivel indicado, con altura y desfase de base.", new JsonObject { ["segments"] = Segments(), ["levelId"] = Id(), ["wallTypeId"] = Id(), ["height"] = Number(.001, 1000000, "Altura."), ["baseOffset"] = Number(-100000, 100000, "Desfase respecto al nivel; predeterminado cero."), ["structural"] = Bool(), ["unit"] = Unit() }, new[] { "segments", "levelId", "wallTypeId", "height" }, write: true);
+        Add("create_grids", "Crea ejes rectos o curvos (arco con mid) horizontales; los puntos de cada segmento deben estar en el mismo plano Z.", new JsonObject { ["segments"] = CurveSegmentsSchema(), ["names"] = ArrayOf(Text("Nombre de eje.", 100), 1, 100), ["unit"] = Unit() }, new[] { "segments" }, write: true);
+        Add("create_walls", "Crea muros basicos por segmentos horizontales, rectos o en arco (mid), en el nivel indicado, con altura y desfase de base.", new JsonObject { ["segments"] = CurveSegmentsSchema(), ["levelId"] = Id(), ["wallTypeId"] = Id(), ["height"] = Number(.001, 1000000, "Altura."), ["baseOffset"] = Number(-100000, 100000, "Desfase respecto al nivel; predeterminado cero."), ["structural"] = Bool(), ["unit"] = Unit() }.Also(ExtendCreateWallsSchema), new[] { "segments", "levelId", "wallTypeId", "height" }, write: true);
         foreach (string name in new[] { "create_floor", "create_roof" })
-            Add(name, name == "create_floor" ? "Crea un suelo por un contorno exterior simple, horizontal y cerrado implicitamente." : "Crea una cubierta por un contorno exterior simple; slopeDegrees=0 produce cubierta plana.", new JsonObject { ["points"] = ArrayOf(Point(), 3, 200), ["levelId"] = Id(), ["typeId"] = Id(), ["offset"] = Number(-100000, 100000, "Desfase del nivel."), ["slopeDegrees"] = Number(0, 80, "Pendiente de cubierta en grados."), ["unit"] = Unit() }, new[] { "points", "levelId", "typeId" }, write: true);
+            Add(name, name == "create_floor" ? "Crea un suelo por un contorno exterior simple y horizontal: points (poligono cerrado implicitamente) o boundary (tramos rectos o arcos con mid, encadenados y cerrados); exactamente uno." : "Crea una cubierta por un contorno exterior simple: points o boundary (tramos rectos o arcos con mid, encadenados y cerrados), exactamente uno; slopeDegrees=0 produce cubierta plana.", new JsonObject { ["points"] = ArrayOf(Point(), 3, 200), ["boundary"] = CurveSegmentsSchema(2, 200), ["levelId"] = Id(), ["typeId"] = Id(), ["offset"] = Number(-100000, 100000, "Desfase del nivel."), ["slopeDegrees"] = Number(0, 80, "Pendiente de cubierta en grados."), ["unit"] = Unit() }, new[] { "levelId", "typeId" }, write: true);
         Add("create_family_instances", "Inserta familias puntuales cargadas: puertas/ventanas con hostId, mobiliario, equipos, columnas y zapatas. No admite familias de cara o adaptativas.", new JsonObject { ["symbolId"] = Id(), ["levelId"] = Id(), ["hostId"] = Id(), ["points"] = Points(), ["structuralType"] = Text("NonStructural, Column o Footing.", 20, "^(NonStructural|Column|Footing)$"), ["unit"] = Unit() }, new[] { "symbolId", "levelId", "points" }, write: true);
-        Add("create_beams", "Crea vigas o arriostramientos con una familia estructural basada en linea.", new JsonObject { ["symbolId"] = Id(), ["levelId"] = Id(), ["segments"] = Segments(), ["structuralType"] = Text("Beam o Brace; predeterminado Beam.", 20, "^(Beam|Brace)$"), ["unit"] = Unit() }, new[] { "symbolId", "levelId", "segments" }, write: true);
+        Add("create_beams", "Crea vigas o arriostramientos rectos o en arco (mid) con una familia estructural basada en linea.", new JsonObject { ["symbolId"] = Id(), ["levelId"] = Id(), ["segments"] = CurveSegmentsSchema(), ["structuralType"] = Text("Beam o Brace; predeterminado Beam.", 20, "^(Beam|Brace)$"), ["unit"] = Unit() }, new[] { "symbolId", "levelId", "segments" }, write: true);
         Add("create_wall_foundations", "Crea cimentaciones corridas bajo muros existentes usando un WallFoundationType cargado.", new JsonObject { ["elementIds"] = Ids(), ["typeId"] = Id() }, new[] { "elementIds", "typeId" }, write: true);
         foreach (string spatial in new[] { "rooms", "spaces" })
             Add("create_" + spatial, "Crea " + spatial + " por puntos XY dentro de recintos delimitados; Z viene del nivel. Revit debe encontrar contornos cerrados.", new JsonObject { ["levelId"] = Id(), ["points"] = Points(), ["names"] = ArrayOf(Text("Nombre.", 250), 1, 200), ["numbers"] = ArrayOf(Text("Numero unico.", 100), 1, 200), ["unit"] = Unit() }, new[] { "levelId", "points" }, write: true);
@@ -96,7 +70,7 @@ public static partial class ToolCatalog
         Add("create_straight_stairs", "Crea escalera de un tramo recto entre dos niveles. La longitud se calcula a partir de huellas y contrahuellas del tipo predeterminado. Requiere un tipo de escalera cargado.", new JsonObject { ["bottomLevelId"] = Id(), ["topLevelId"] = Id(), ["start"] = Point(), ["direction"] = Point(), ["width"] = Number(.001, 100000, "Ancho del tramo en unit."), ["unit"] = Unit() }, new[] { "bottomLevelId", "topLevelId", "start", "direction", "width" }, write: true);
         Add("create_wall_opening", "Crea un hueco rectangular en un muro mediante dos esquinas opuestas en coordenadas de modelo.", new JsonObject { ["wallId"] = Id(), ["corner1"] = Point(), ["corner2"] = Point(), ["unit"] = Unit() }, new[] { "wallId", "corner1", "corner2" }, write: true);
         foreach (string name in new[] { "create_model_lines", "create_detail_lines" })
-            Add(name, name == "create_model_lines" ? "Crea lineas de modelo rectas con sus planos de trabajo." : "Crea lineas de detalle rectas en una vista compatible.", new JsonObject { ["segments"] = Segments(), ["viewId"] = Id(), ["unit"] = Unit() }, name == "create_detail_lines" ? new[] { "segments", "viewId" } : new[] { "segments" }, write: true);
+            Add(name, name == "create_model_lines" ? "Crea lineas de modelo rectas o arcos (mid) con sus planos de trabajo." : "Crea lineas de detalle rectas o arcos (mid) en una vista compatible; deben estar en el plano de la vista.", new JsonObject { ["segments"] = CurveSegmentsSchema(), ["viewId"] = Id(), ["unit"] = Unit() }, name == "create_detail_lines" ? new[] { "segments", "viewId" } : new[] { "segments" }, write: true);
 
         Add("create_plan_view", "Crea planta de piso, techo o estructura para un nivel; kind=plan, ceiling o structural.", new JsonObject { ["levelId"] = Id(), ["kind"] = Text("plan, ceiling o structural.", 20, "^(plan|ceiling|structural)$"), ["name"] = Text("Nombre unico opcional.", 250) }, new[] { "levelId", "kind" }, write: true);
         Add("create_3d_view", "Crea vista 3D isometrica con nombre opcional.", new JsonObject { ["name"] = Text("Nombre unico.", 250) }, write: true);
@@ -151,7 +125,7 @@ public static partial class ToolCatalog
         var formula = Text("Formula Revit sin signo igual, o vacia para eliminarla.", 2000); formula["minLength"] = 0;
         Add("set_family_formula", "Asigna formula nativa Revit a un parametro de familia. formula vacia elimina la formula. Revit valida dependencias, unidades y ciclos.", new JsonObject { ["parameter"] = Text("Nombre exacto.", 200), ["formula"] = formula }, new[] { "parameter", "formula" }, write: true);
         Add("associate_family_parameter", "Asocia un parametro editable de un elemento de la familia a un parametro de familia compatible.", new JsonObject { ["elementId"] = Id(), ["parameter"] = Text("Selector bip:, id:, guid: o name:.", 256), ["familyParameter"] = Text("Nombre exacto de parametro de familia.", 200) }, new[] { "elementId", "parameter", "familyParameter" }, write: true);
-        Add("create_family_extrusion", "Crea extrusion solida o vacia con contorno XY cerrado implicitamente en Z=offset y profundidad positiva. No incluye restricciones automaticas del perfil.", new JsonObject { ["points"] = ArrayOf(Point(), 3, 100), ["depth"] = Number(.001, 100000, "Profundidad positiva."), ["offset"] = Number(-100000, 100000, "Cota inicial."), ["isSolid"] = Bool(), ["materialId"] = Id(), ["unit"] = Unit() }, new[] { "points", "depth", "isSolid" }, write: true);
+        Add("create_family_extrusion", "Crea extrusion solida o vacia con profundidad positiva. plane XY (defecto): perfil en planta a Z=offset, extruye hacia +Z; XZ: perfil lateral (u=x, v=z) en Y=offset, extruye hacia +Y; YZ: perfil frontal (u=y, v=z) en X=offset, extruye hacia +X. El contorno es points (poligono (u,v,0)) o boundary (tramos encadenados con arcos opcionales mediante mid; un circulo son dos arcos); exactamente uno. No incluye restricciones automaticas del perfil.", new JsonObject { ["points"] = ArrayOf(Point(), 3, 100), ["boundary"] = CurveSegmentsSchema(2, 200), ["depth"] = Number(.001, 100000, "Profundidad positiva."), ["offset"] = Number(-100000, 100000, "Posicion del plano del perfil sobre su normal."), ["plane"] = Text("XY, XZ o YZ.", 2, "^(XY|XZ|YZ)$"), ["isSolid"] = Bool(), ["materialId"] = Id(), ["unit"] = Unit() }, new[] { "depth", "isSolid" }, write: true);
         Add("combine_family_forms", "Combina formas solidas/vacias de una familia; los vacios intersectantes cortan los solidos segun Revit.", new JsonObject { ["elementIds"] = Ids() }, new[] { "elementIds" }, write: true);
         Add("create_family_reference_plane", "Crea plano de referencia nativo para restricciones en una vista de la familia.", new JsonObject { ["viewId"] = Id(), ["start"] = Point(), ["end"] = Point(), ["cutVector"] = Point(), ["name"] = Text("Nombre unico.", 200), ["unit"] = Unit() }, new[] { "viewId", "start", "end", "cutVector", "name" }, write: true);
         Add("list_family_reference_planes", "Lista planos de referencia y referencias estables para cotas y alineaciones.");
@@ -166,5 +140,11 @@ public static partial class ToolCatalog
         Add("get_schedule_data", "Lee celdas de la tabla/computo tal como Revit las presenta, con encabezados, grupos y totales. Paginacion de filas; hasta 4000 celdas por llamada.", new JsonObject { ["scheduleId"] = Id(), ["startRow"] = Integer(0, int.MaxValue), ["limit"] = Integer(1, 200) }, new[] { "scheduleId" });
         foreach (string format in new[] { "dwg", "ifc", "image", "schedule_csv" })
             Add("export_" + format, "Exporta " + format + " a una carpeta local. Requiere nombre de salida nuevo; no sobrescribe archivos. IFC depende del exportador disponible en Revit.", new JsonObject { ["directory"] = Text("Carpeta absoluta de destino.", 1000), ["name"] = Text("Nombre base sin extension.", 200), ["viewIds"] = Ids(), ["scheduleId"] = Id(), ["pixelSize"] = Integer(64, 16000) }, format == "schedule_csv" ? new[] { "directory", "name", "scheduleId" } : format is "dwg" or "image" ? new[] { "directory", "name", "viewIds" } : new[] { "directory", "name" }, write: true);
+        // Modeling features v1.3: each lives in its own ToolCatalog.<Feature>.cs.
+        AddWallConstraintTools(tools);
+        AddOpeningTools(tools);
+        AddGeometryEditTools(tools);
+        AddRailingCurtainTools(tools);
+        AddFamilyFormTools(tools);
     }
 }

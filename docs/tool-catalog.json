@@ -2723,7 +2723,7 @@
   },
   {
     "name": "create_grids",
-    "description": "Crea ejes rectos horizontales; los puntos de cada segmento deben estar en el mismo plano Z. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea ejes rectos o curvos (arco con mid) horizontales; los puntos de cada segmento deben estar en el mismo plano Z. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2785,6 +2785,18 @@
                 },
                 "minItems": 3,
                 "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
               }
             },
             "additionalProperties": false,
@@ -2831,7 +2843,7 @@
   },
   {
     "name": "create_walls",
-    "description": "Crea muros basicos por segmentos horizontales en el nivel indicado, con altura y desfase de base. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea muros basicos por segmentos horizontales, rectos o en arco (mid), en el nivel indicado, con altura y desfase de base. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2893,6 +2905,18 @@
                 },
                 "minItems": 3,
                 "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
               }
             },
             "additionalProperties": false,
@@ -2920,7 +2944,7 @@
           "type": "number",
           "minimum": 0.001,
           "maximum": 1000000,
-          "description": "Altura."
+          "description": "Altura no conectada. Solo se usa si no se indica topLevelId; con topLevelId la altura la fija el nivel superior."
         },
         "baseOffset": {
           "type": "number",
@@ -2937,6 +2961,18 @@
           "minLength": 1,
           "maxLength": 20,
           "pattern": "^(meters|millimeters|feet)$"
+        },
+        "topLevelId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Nivel superior opcional (restriccion superior 'hasta nivel'). Su cota mas topOffset debe quedar por encima de la base del muro."
+        },
+        "topOffset": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "Desfase respecto al nivel superior, en unit; predeterminado cero. Requiere topLevelId."
         }
       },
       "additionalProperties": false,
@@ -2958,7 +2994,7 @@
   },
   {
     "name": "create_floor",
-    "description": "Crea un suelo por un contorno exterior simple, horizontal y cerrado implicitamente. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea un suelo por un contorno exterior simple y horizontal: points (poligono cerrado implicitamente) o boundary (tramos rectos o arcos con mid, encadenados y cerrados); exactamente uno. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3010,6 +3046,55 @@
           "minItems": 3,
           "maxItems": 200
         },
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200
+        },
         "levelId": {
           "type": "integer",
           "minimum": 1,
@@ -3046,7 +3131,6 @@
       "required": [
         "instanceId",
         "documentId",
-        "points",
         "levelId",
         "typeId"
       ]
@@ -3060,7 +3144,7 @@
   },
   {
     "name": "create_roof",
-    "description": "Crea una cubierta por un contorno exterior simple; slopeDegrees=0 produce cubierta plana. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea una cubierta por un contorno exterior simple: points o boundary (tramos rectos o arcos con mid, encadenados y cerrados), exactamente uno; slopeDegrees=0 produce cubierta plana. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3112,6 +3196,55 @@
           "minItems": 3,
           "maxItems": 200
         },
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200
+        },
         "levelId": {
           "type": "integer",
           "minimum": 1,
@@ -3148,7 +3281,6 @@
       "required": [
         "instanceId",
         "documentId",
-        "points",
         "levelId",
         "typeId"
       ]
@@ -3265,7 +3397,7 @@
   },
   {
     "name": "create_beams",
-    "description": "Crea vigas o arriostramientos con una familia estructural basada en linea. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea vigas o arriostramientos rectos o en arco (mid) con una familia estructural basada en linea. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3339,6 +3471,18 @@
                 },
                 "minItems": 3,
                 "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
               }
             },
             "additionalProperties": false,
@@ -4333,7 +4477,7 @@
   },
   {
     "name": "create_model_lines",
-    "description": "Crea lineas de modelo rectas con sus planos de trabajo. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea lineas de modelo rectas o arcos (mid) con sus planos de trabajo. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4395,6 +4539,18 @@
                 },
                 "minItems": 3,
                 "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
               }
             },
             "additionalProperties": false,
@@ -4436,7 +4592,7 @@
   },
   {
     "name": "create_detail_lines",
-    "description": "Crea lineas de detalle rectas en una vista compatible. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea lineas de detalle rectas o arcos (mid) en una vista compatible; deben estar en el plano de la vista. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4498,6 +4654,18 @@
                 },
                 "minItems": 3,
                 "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
               }
             },
             "additionalProperties": false,
@@ -7743,7 +7911,7 @@
   },
   {
     "name": "create_family_extrusion",
-    "description": "Crea extrusion solida o vacia con contorno XY cerrado implicitamente en Z=offset y profundidad positiva. No incluye restricciones automaticas del perfil. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "description": "Crea extrusion solida o vacia con profundidad positiva. plane XY (defecto): perfil en planta a Z=offset, extruye hacia +Z; XZ: perfil lateral (u=x, v=z) en Y=offset, extruye hacia +Y; YZ: perfil frontal (u=y, v=z) en X=offset, extruye hacia +X. El contorno es points (poligono (u,v,0)) o boundary (tramos encadenados con arcos opcionales mediante mid; un circulo son dos arcos); exactamente uno. No incluye restricciones automaticas del perfil. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -7795,6 +7963,55 @@
           "minItems": 3,
           "maxItems": 100
         },
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200
+        },
         "depth": {
           "type": "number",
           "minimum": 0.001,
@@ -7805,7 +8022,14 @@
           "type": "number",
           "minimum": -100000,
           "maximum": 100000,
-          "description": "Cota inicial."
+          "description": "Posicion del plano del perfil sobre su normal."
+        },
+        "plane": {
+          "type": "string",
+          "description": "XY, XZ o YZ.",
+          "minLength": 1,
+          "maxLength": 2,
+          "pattern": "^(XY|XZ|YZ)$"
         },
         "isSolid": {
           "type": "boolean"
@@ -7828,7 +8052,6 @@
       "required": [
         "instanceId",
         "documentId",
-        "points",
         "depth",
         "isSolid"
       ]
@@ -9009,6 +9232,2424 @@
         "directory",
         "name",
         "scheduleId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "set_wall_constraints",
+    "description": "Cambia en una sola transaccion nivel base, desfase de base, restriccion superior (nivel o no conectada), desfase superior y altura no conectada de muros existentes. Indica al menos un cambio; topLevelId y unconnectedHeight a la vez exigen topConstraint. La previsualizacion lista el estado antes y despues de cada muro. Limitacion: la API de Revit 2021 no ofrece anclar la parte superior o inferior de un muro a cubiertas o suelos (Wall.AddAttachment es de Revit 2024+); las banderas topAttached y bottomAttached solo se leen. Para cortar el muro con suelos o cubiertas usar join_geometry. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "baseLevelId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Nuevo nivel base."
+        },
+        "baseOffset": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "Nuevo desfase de base en unit."
+        },
+        "topLevelId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Nivel superior (implica topConstraint=level)."
+        },
+        "topOffset": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "Desfase respecto al nivel superior en unit; solo con restriccion por nivel."
+        },
+        "unconnectedHeight": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000,
+          "description": "Altura no conectada en unit (implica topConstraint=unconnected)."
+        },
+        "topConstraint": {
+          "type": "string",
+          "description": "level: hasta un nivel (conserva el actual o usa topLevelId). unconnected: altura libre (conserva la altura actual o usa unconnectedHeight).",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^(level|unconnected)$"
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "IDs de muros (1 a 200). No se admiten muros apilados."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "elementIds"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "get_wall_constraints",
+    "description": "Lee de cada muro: nivel y desfase de base, restriccion superior (nivel y desfase, o altura no conectada), altura real, y banderas topAttached/bottomAttached, en unit. Limitacion: la API de Revit 2021 no ofrece anclar la parte superior o inferior de un muro a cubiertas o suelos (Wall.AddAttachment es de Revit 2024+); las banderas topAttached y bottomAttached solo se leen. Para cortar el muro con suelos o cubiertas usar join_geometry.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "IDs de muros (1 a 200)."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "elementIds"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create_host_opening",
+    "description": "Crea huecos de contorno cerrado (lineas y arcos) en suelos, cubiertas, techos o losas de cimentacion. Un hueco: hostId + boundary. Varios: openings (1 a 50) en una sola transaccion atomica; no mezclar ambas formas. El contorno se proyecta al plano horizontal del nivel del anfitrion (o a la base de su caja si no tiene nivel). Devuelve los huecos creados y cutCheck con el volumen del anfitrion antes y despues. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "hostId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Suelo, cubierta, techo o losa de cimentacion anfitrion (forma de un solo hueco)."
+        },
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200,
+          "description": "Contorno cerrado y encadenado: el fin de cada tramo es el inicio del siguiente y el ultimo cierra con el primero. Tramos rectos o arcos (mid)."
+        },
+        "perpendicular": {
+          "type": "boolean",
+          "description": "true (predeterminado): el contorno se corta perpendicular a la cara del anfitrion (en una cubierta inclinada el corte sigue la normal de la cara); false: corte vertical."
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hostId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Anfitrion de este hueco."
+              },
+              "boundary": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "Coordenada en unit."
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "end": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "Coordenada en unit."
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "mid": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "Coordenada en unit."
+                      },
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "start",
+                    "end"
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 200
+              },
+              "perpendicular": {
+                "type": "boolean",
+                "description": "true (predeterminado): el contorno se corta perpendicular a la cara del anfitrion (en una cubierta inclinada el corte sigue la normal de la cara); false: corte vertical."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "hostId",
+              "boundary"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Lote de huecos (forma de varios); excluye hostId y boundary de primer nivel. perpendicular de primer nivel es el valor por defecto del lote."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_shaft_opening",
+    "description": "Crea un hueco vertical (shaft) entre dos niveles que corta suelos, techos y cubiertas intermedios. El contorno es cerrado (lineas y arcos) y se dibuja a la cota del nivel inferior. El nivel superior, con su desfase, debe quedar por encima del inferior. bottomOffset se mide desde el nivel inferior y topOffset desde el superior. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "bottomLevelId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Nivel inferior."
+        },
+        "topLevelId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Nivel superior."
+        },
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200,
+          "description": "Contorno cerrado y encadenado de lineas y arcos."
+        },
+        "bottomOffset": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "description": "Desfase de la base respecto al nivel inferior, en unit; predeterminado 0."
+        },
+        "topOffset": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "description": "Desfase de la cima respecto al nivel superior, en unit; predeterminado 0."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "bottomLevelId",
+        "topLevelId",
+        "boundary"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "list_openings",
+    "description": "Lista huecos del documento (o solo los de hostId) con kind (wall, host, shaft u other), anfitrion, niveles y desfases del shaft, y contorno (boundaryRect si es rectangular, boundaryCurves si no). Paginado por afterId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Limite de pagina; predeterminado 100."
+        },
+        "afterId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Cursor de la pagina anterior."
+        },
+        "hostId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Limita a los huecos de este anfitrion."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "set_location_curve",
+    "description": "Reemplaza la curva de ubicacion de elementos guiados por curva (muros, vigas/arriostramientos, lineas de modelo y de detalle, tuberias, conductos, bandejas, tubos). Sirve para extender, recortar o redibujar; segment recto o con mid para arco. Los muros se mantienen horizontales a su cota actual. No admite ejes (grids). Lote de 1 a 100. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "ID de un elemento del documento."
+              },
+              "segment": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Coordenada en unit."
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "end": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Coordenada en unit."
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "mid": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "description": "Coordenada en unit."
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "start",
+                  "end"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "elementId",
+              "segment"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "items"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "split_elements",
+    "description": "Parte muros, vigas/arriostramientos, lineas de modelo/detalle (rectas o arco), tuberias y conductos en el punto proyectado sobre su curva. Rechaza puntos demasiado cerca de los extremos. Devuelve el id original (primer tramo, desde el inicio) y el id nuevo (segundo tramo). Puertas y ventanas alojadas permanecen en el tramo original. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "ID de un elemento del documento."
+              },
+              "point": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "elementId",
+              "point"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "items"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "trim_extend_corner",
+    "description": "Para cada par de muros o vigas rectos, prolonga o recorta ambos hasta la interseccion de sus rectas en planta formando una esquina. Se mueve el extremo mas cercano a la interseccion (se conserva el tramo mas largo). Rechaza rectas paralelas. Los pares se resuelven en orden y un elemento puede aparecer en varios pares. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Primer elemento."
+              },
+              "second": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Segundo elemento."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "second"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "pairs"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "join_geometry",
+    "description": "Une la geometria de pares de elementos (JoinGeometryUtils). Los pares ya unidos se omiten con una nota. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Primer elemento."
+              },
+              "second": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Segundo elemento."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "second"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "pairs"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "unjoin_geometry",
+    "description": "Separa la geometria de pares de elementos unidos. Los pares no unidos se omiten con una nota. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Primer elemento."
+              },
+              "second": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Segundo elemento."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "second"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "pairs"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "switch_join_order",
+    "description": "Invierte cual elemento corta al otro en pares unidos. Rechaza pares no unidos. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Primer elemento."
+              },
+              "second": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Segundo elemento."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "second"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "pairs"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "get_joined_elements",
+    "description": "Elementos unidos geometricamente a cada elemento y cual de los dos corta al otro. Solo lectura.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "elementIds"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "set_wall_join_allowed",
+    "description": "Permite o impide la union automatica de muros en su extremo inicial, final o ambos (WallUtils). Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "end": {
+          "type": "string",
+          "description": "start, end o both.",
+          "minLength": 1,
+          "maxLength": 5,
+          "pattern": "^(start|end|both)$"
+        },
+        "allowed": {
+          "type": "boolean",
+          "description": "true permite la union; false la impide."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "elementIds",
+        "end",
+        "allowed"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_railings",
+    "description": "Crea barandillas libres sobre un trayecto de lineas y arcos encadenados (Railing.Create con CurveLoop). El trayecto debe ser plano y continuo. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "railings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "Coordenada en unit."
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "end": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "Coordenada en unit."
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "mid": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "Coordenada en unit."
+                      },
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "start",
+                    "end"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "description": "Trayecto encadenado de lineas/arcos (cada start igual al end anterior), abierto o cerrado. Se mueve a la cota del nivel."
+              },
+              "levelId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Nivel base de la barandilla."
+              },
+              "typeId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "Tipo de barandilla (RailingType)."
+              },
+              "baseOffset": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000,
+                "description": "Desfase de base sobre el nivel, en unit; predeterminado 0."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "levelId",
+              "typeId"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "railings"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_stair_railings",
+    "description": "Crea barandillas en ambos lados de escaleras ya existentes. Las escaleras que ya tienen barandillas se informan y se omiten. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "stairsIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "typeId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Tipo de barandilla (RailingType)."
+        },
+        "placement": {
+          "type": "string",
+          "description": "Treads (sobre huellas) o Stringer (sobre zanca).",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^(Treads|Stringer)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "stairsIds",
+        "typeId",
+        "placement"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_curtain_walls",
+    "description": "Crea muros cortina (tipo WallKind.Curtain) sobre tramos horizontales de lineas y arcos. Los muros basicos se crean con create_walls. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "levelId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Nivel base."
+        },
+        "wallTypeId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Tipo de muro cortina."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100000,
+          "description": "Altura del muro en unit."
+        },
+        "baseOffset": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "Desfase de base en unit; predeterminado 0."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "segments",
+        "levelId",
+        "wallTypeId",
+        "height"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "get_curtain_grid",
+    "description": "Lee la rejilla de un muro cortina: lineas U y V con su orientacion real (horizontal/vertical, calculada de la geometria porque Revit no garantiza que U sea una u otra), posicion (altura sobre la base para horizontales, distancia desde el inicio del muro para verticales, en unit), numero de segmentos, paneles y montantes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "wallId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Muro cortina."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "wallId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "add_curtain_grid_lines",
+    "description": "Anade lineas de rejilla a un muro cortina. horizontalOffsets son alturas sobre la base; verticalOffsets son distancias a lo largo del muro desde su inicio (tambien en muros curvos). Debe darse al menos una lista. Los valores deben quedar dentro del muro. La direccion U/V se resuelve por geometria. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "wallId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Muro cortina."
+        },
+        "horizontalOffsets": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Altura sobre la base del muro en unit."
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "verticalOffsets": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Distancia desde el inicio del muro en unit."
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "wallId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "add_mullions",
+    "description": "Crea montantes (mullions) sobre las lineas de rejilla de un muro cortina. Sin gridLineIds usa todas las lineas del muro. Los segmentos que ya tienen montante no cambian. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "wallId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Muro cortina."
+        },
+        "mullionTypeId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Tipo de montante (MullionType)."
+        },
+        "gridLineIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "wallId",
+        "mullionTypeId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "set_curtain_panel_type",
+    "description": "Cambia el tipo de paneles de un muro cortina (PanelType o WallType segun Revit). Sin panelIds cambia todos los paneles. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "wallId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Muro cortina."
+        },
+        "panelTypeId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Tipo de panel."
+        },
+        "panelIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "ID de un elemento del documento."
+          },
+          "minItems": 1,
+          "maxItems": 500
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "wallId",
+        "panelTypeId"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_family_revolution",
+    "description": "Crea una revolucion solida o vacia girando un perfil cerrado alrededor de un eje coplanar: esferas, cupulas, cilindros, toroides o anillos. El perfil no debe cruzar el eje. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "isSolid": {
+          "type": "boolean",
+          "description": "true solido (predeterminado), false vacio."
+        },
+        "materialId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Material opcional."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        },
+        "profile": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200,
+          "description": "Contorno cerrado y encadenado en un plano que contiene al eje; tramos rectos o arcos (mid). Una semicircunferencia apoyada en el eje produce una esfera."
+        },
+        "axisStart": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000,
+            "description": "Coordenada en unit."
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Inicio del eje de revolucion en coordenadas de la familia."
+        },
+        "axisEnd": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000,
+            "description": "Coordenada en unit."
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Fin del eje de revolucion."
+        },
+        "startAngle": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "Grados; predeterminado 0."
+        },
+        "endAngle": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "Grados; predeterminado 360."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "profile",
+        "axisStart",
+        "axisEnd"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_family_blend",
+    "description": "Crea un fundido que transita de la seccion inferior a la superior: troncos de cono, piramides truncadas o pasos de circulo a poligono. Revit decide la correspondencia de vertices. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "isSolid": {
+          "type": "boolean",
+          "description": "true solido (predeterminado), false vacio."
+        },
+        "materialId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Material opcional."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        },
+        "bottom": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200,
+          "description": "Seccion inicial cerrada dibujada como (u,v,0) en el plano elegido; un circulo son dos arcos."
+        },
+        "top": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200,
+          "description": "Seccion final cerrada dibujada como (u,v,0) en el plano elegido."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000,
+          "description": "Posicion de la seccion inicial sobre la normal del plano; predeterminado 0."
+        },
+        "plane": {
+          "type": "string",
+          "description": "XY (defecto, secciones horizontales apiladas en Z), XZ (u=x, v=z, avanza en +Y) o YZ (u=y, v=z, avanza en +X).",
+          "minLength": 1,
+          "maxLength": 2,
+          "pattern": "^(XY|XZ|YZ)$"
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100000,
+          "description": "Distancia entre secciones."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "bottom",
+        "top",
+        "height"
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "create_family_sweep",
+    "description": "Crea un barrido que desplaza un perfil cerrado a lo largo de un camino plano: tubos, cables, molduras o asas curvas. Primero dryRun=true; aplicar con dryRun=false y los identificadores de control. La previsualizacion no simula todas las restricciones de Revit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "description": "Instancia devuelta por list_revit_instances.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "documentId": {
+          "type": "string",
+          "description": "Documento de sesion devuelto por list_documents.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Obligatoria para aplicar cambios; usar la revision de la previsualizacion."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "GUID unico para aplicar y recuperar el resultado sin duplicar efectos.",
+          "minLength": 1,
+          "maxLength": 36,
+          "pattern": "^[a-fA-F0-9-]{32,36}$"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Por defecto solo valida y previsualiza. false aplica y requiere operationId y, si hay documentId, expectedRevision."
+        },
+        "isSolid": {
+          "type": "boolean",
+          "description": "true solido (predeterminado), false vacio."
+        },
+        "materialId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Material opcional."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unidad de coordenadas y longitudes: meters, millimeters, feet; predeterminado meters.",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^(meters|millimeters|feet)$"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Camino plano y encadenado, abierto o cerrado, con rectas o arcos, en coordenadas de la familia."
+        },
+        "profile": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "mid": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000,
+                  "description": "Coordenada en unit."
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Punto intermedio opcional: convierte el tramo en arco que pasa por start, mid y end."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 200,
+          "description": "Perfil cerrado dibujado en XY con Z=0 alrededor del origen; Revit lo coloca perpendicular al camino."
+        },
+        "profileLocationIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99,
+          "description": "Tramo del camino donde se coloca el perfil; predeterminado 0."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "documentId",
+        "path",
+        "profile"
       ]
     },
     "annotations": {

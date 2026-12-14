@@ -150,14 +150,13 @@ internal sealed partial class RevitOperations
         {
             double depth = LengthArg(args, "depth"), offset = LengthArg(args, "offset");
             if (depth <= app.Application.ShortCurveTolerance) throw new ToolException("INVALID_DEPTH", "Profundidad demasiado pequena.");
-            foreach (object point in args.Array("points")) if (Math.Abs(RawVector(point).Z) > 1e-8) throw new ToolException("INVALID_PROFILE", "El perfil usa XY con Z=0; usa offset para elevarlo.");
-            var profile = Profile(args, offset); var material = args.ContainsKey("materialId") ? Need<Material>(doc, args.Integer("materialId")) : null;
+            var (profile, sketch) = FamilyExtrusionProfile(args, offset); var material = args.ContainsKey("materialId") ? Need<Material>(doc, args.Integer("materialId")) : null;
             result = Transactional(doc, args, request, args, () => {
-                var plane = SketchPlane.Create(doc, Plane.CreateByNormalAndOrigin(XYZ.BasisZ, new XYZ(0, 0, offset)));
+                var plane = SketchPlane.Create(doc, sketch);
                 var loops = new CurveArrArray(); loops.Append(profile);
                 var extrusion = doc.FamilyCreate.NewExtrusion(args.Boolean("isSolid"), loops, plane, depth);
                 if (material != null) extrusion.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM).Set(material.Id);
-                doc.Regenerate(); return ElementInfo(extrusion);
+                doc.Regenerate(); var box = extrusion.get_BoundingBox(null); return new { element = ElementInfo(extrusion), boundingBox = box == null ? null : new { min = Coordinates(box.Min, UnitTypeId.Meters), max = Coordinates(box.Max, UnitTypeId.Meters), unit = "meters" } };
             }); return true;
         }
         if (op == "combine_family_forms")

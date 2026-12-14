@@ -1,8 +1,10 @@
 # Revit MCP 2021
 
-MCP local para Revit 2021 con **118 herramientas** de consulta, modelado, edición, documentación, MEP, familias paramétricas, cómputos de materiales y archivos. Versión 1.2.0. El complemento usa C# y .NET Framework 4.8; el servidor usa .NET 10 y el SDK oficial MCP. La comunicación con el cliente es por stdio y con Revit por Named Pipes.
+MCP local para Revit 2021 con **141 herramientas** de consulta, modelado con arcos, edición, documentación, MEP, familias paramétricas, cómputos de materiales y archivos. Versión 1.3.0. El complemento usa C# y .NET Framework 4.8; el servidor usa .NET 10 y el SDK oficial MCP. La comunicación con el cliente es por stdio y con Revit por Named Pipes.
 
 **Estado de esta entrega**
+
+- **Versión 1.3 (modelado): 54 comprobaciones reales aprobadas, 0 fallidas** en Revit 2021 con el complemento 1.3.0.0. Añade arcos en muros, vigas, ejes, líneas, suelos y cubiertas; restricción superior de muros; huecos en suelos, cubiertas y patinillos; edición de curvas, partir, esquinas y uniones de geometría; barandillas y muros cortina con rejilla y montantes. Documentos de cada funcionalidad en `02-DOCS/wiki/ftd/`.
 
 - Complemento compilado contra las DLL instaladas de Revit 2021, sin advertencias ni errores.
 - Servidor principal compilado y publicado con .NET 10 y el SDK oficial MCP 1.3.0. También existe un modo local con .NET 8 sin paquetes externos.
@@ -78,7 +80,7 @@ Las pruebas de integración deben ejecutarse en Windows. Los resultados se guard
 
 **Herramientas disponibles**
 
-El [catálogo completo de 118 herramientas](docs/HERRAMIENTAS.md) incluye argumentos, contratos y límites. Los esquemas JSON del servidor están en [docs/tool-catalog.json](docs/tool-catalog.json). La guía [Familias, materiales y parámetros](docs/FAMILIAS_MATERIALES_PARAMETROS.md) describe las 23 herramientas de la versión 1.2 y sus flujos de uso.
+El [catálogo completo de 141 herramientas](docs/HERRAMIENTAS.md) incluye argumentos, contratos y límites. Los esquemas JSON del servidor están en [docs/tool-catalog.json](docs/tool-catalog.json). La guía [Familias, materiales y parámetros](docs/FAMILIAS_MATERIALES_PARAMETROS.md) describe las 23 herramientas de la versión 1.2 y sus flujos de uso.
 
 | Grupo | Funciones principales |
 |---|---|

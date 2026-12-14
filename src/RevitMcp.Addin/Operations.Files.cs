@@ -18,8 +18,8 @@ internal sealed partial class RevitOperations
             revitVersion = app.Application.VersionNumber, revitBuild = app.Application.VersionBuild,
             addinVersion = typeof(App).Assembly.GetName().Version!.ToString(), processId = Process.GetCurrentProcess().Id,
             activeDocument = app.ActiveUIDocument != null ? DocumentInfo(app, app.ActiveUIDocument.Document) : null,
-            groups = new[] { "queries", "parameters", "transforms", "modeling", "families", "family_authoring", "shared_parameters", "material_quantities", "views", "sheets", "schedules", "annotations", "mep", "files" },
-            limits = new { nativePdfExport = false, nativeCeilingCreation = false, arbitraryCodeExecution = false, automaticMepRouting = false,
+            groups = new[] { "queries", "parameters", "transforms", "modeling", "families", "family_authoring", "shared_parameters", "material_quantities", "views", "sheets", "schedules", "annotations", "mep", "files", "curves", "wall_constraints", "openings", "geometry_edit", "railings", "curtain_walls" },
+            limits = new { nativePdfExport = false, nativeCeilingCreation = false, wallAttachToRoofOrFloor = false, arbitraryCodeExecution = false, automaticMepRouting = false,
                 fileEffectsAreTransactional = false, exportsMayOutlastClientTimeout = true },
             lengthUnits = new[] { "meters", "millimeters", "feet" }
         };
