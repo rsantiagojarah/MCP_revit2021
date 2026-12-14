@@ -1,7 +1,7 @@
 ---
 author: Ronald Jara
 branch: master
-status: in-progress
+status: done
 ---
 
 # Huecos en suelos, cubiertas y shafts (F3)
@@ -28,3 +28,10 @@ Hasta ahora solo existia el hueco rectangular en muros. Se anaden huecos de cont
 
 ## Next
 Validacion en vivo tras el merge: `python scripts/validate_huecos.py --instance ID --document ID --level ID --top-level ID`. Confirmar en Revit que los parametros de desfase del shaft son los esperados y que el volumen del suelo baja.
+
+
+## Evidencia en vivo (2026-12-14)
+
+- Revit 2021 (21.0.0.383) con el complemento 1.3.0.0 cargado, proyecto nuevo desde `DefaultMetric.rte` dedicado a esta validacion.
+- Resultado: **16/16 PASS, 0 FAIL, 0 SKIP**. Informe: `artifacts/live-v13/final/huecos/`.
+- Suite automatica: `scripts/Test.ps1` 20/20, compilacion con 0 advertencias.

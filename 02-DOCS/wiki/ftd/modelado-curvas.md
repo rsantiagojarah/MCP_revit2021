@@ -1,7 +1,7 @@
 ---
 author: Ronald Jara
 branch: master
-status: in-progress
+status: done
 ---
 
 # Modelado con curvas (arcos)
@@ -38,3 +38,10 @@ PASS modeling: arc segments and closed boundaries
 
 ## Next
 Validacion en vivo pendiente: tras fusionar, ejecutar `python scripts/validate_curvas.py --instance ID --document ID --level ID` en un documento desechable y completar los items abiertos.
+
+
+## Evidencia en vivo (2026-12-14)
+
+- Revit 2021 (21.0.0.383) con el complemento 1.3.0.0 cargado, proyecto nuevo desde `DefaultMetric.rte` dedicado a esta validacion.
+- Resultado: **7/7 PASS, 0 FAIL, 0 SKIP**. Informe: `artifacts/live-v13/final/curvas/`.
+- Suite automatica: `scripts/Test.ps1` 20/20, compilacion con 0 advertencias.

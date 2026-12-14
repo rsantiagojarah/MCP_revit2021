@@ -2,7 +2,7 @@
 title: Restricciones de muros (F2)
 author: Ronald Jara
 branch: master
-status: in-progress
+status: done
 ---
 
 # Restricciones de muros
@@ -33,3 +33,10 @@ Miembros de la API usados (verificados en RevitAPI.xml 2021): `BuiltInParameter.
 
 ## Next
 Validacion en vivo tras el merge: `python scripts/validate_muros.py --instance ID --document ID --level ID --top-level ID` sobre un modelo de pruebas. Supuestos a confirmar en vivo: que `WALL_HEIGHT_TYPE = ElementId.InvalidElementId` pase el muro a no conectado, y la lectura de `WALL_USER_HEIGHT_PARAM`.
+
+
+## Evidencia en vivo (2026-12-14)
+
+- Revit 2021 (21.0.0.383) con el complemento 1.3.0.0 cargado, proyecto nuevo desde `DefaultMetric.rte` dedicado a esta validacion.
+- Resultado: **8/8 PASS, 0 FAIL, 0 SKIP**. Informe: `artifacts/live-v13/final/muros/muros-results.json`.
+- Suite automatica: `scripts/Test.ps1` 20/20, compilacion con 0 advertencias.

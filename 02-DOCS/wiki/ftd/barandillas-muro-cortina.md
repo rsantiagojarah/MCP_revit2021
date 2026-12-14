@@ -2,7 +2,7 @@
 title: Barandillas y muros cortina (F5)
 author: Ronald Jara
 branch: master
-status: in-progress
+status: done
 ---
 
 # Barandillas y muros cortina
@@ -65,3 +65,11 @@ Compilacion: 0 advertencias, 0 errores. Archivos nuevos: 97, 178 y 48 lineas (li
 - Validacion en vivo pendiente: la ejecuta el responsable tras la fusion con `python scripts/validate_barandillas.py --instance ID --document ID --level ID`.
 - Regenerar `docs/tool-catalog.json` y `docs/HERRAMIENTAS.md` con `scripts/export_tool_catalog.py` (archivos compartidos, fuera de esta feature).
 - Pasar `status` a `done` solo con el informe PASS del script.
+
+
+## Evidencia en vivo (2026-12-14)
+
+- Revit 2021 (21.0.0.383) con el complemento 1.3.0.0 cargado, proyecto nuevo desde `DefaultMetric.rte` dedicado a esta validacion.
+- Resultado: **6/6 PASS, 0 FAIL, 0 SKIP**. Informe: `artifacts/live-v13/final/barandillas2/`.
+- Suite automatica: `scripts/Test.ps1` 20/20, compilacion con 0 advertencias.
+- Hallazgo en vivo: Revit crea dos barandillas por defecto con cada escalera. `create_stair_railings` las detecta y rechaza duplicarlas (`NO_VALID_HOST`); el script comprueba ese rechazo, borra las barandillas existentes y crea las nuevas (PASS).

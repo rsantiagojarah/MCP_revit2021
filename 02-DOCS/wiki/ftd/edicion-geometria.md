@@ -1,7 +1,7 @@
 ---
 author: Ronald Jara
 branch: master
-status: in-progress
+status: done
 ---
 
 # Edicion de geometria existente y uniones (F4)
@@ -46,3 +46,11 @@ Compilacion del complemento (net48) y del servidor (net10) sin errores.
 ## Next
 
 Validacion en vivo tras el merge: `python scripts/validate_edicion.py --instance ID --document ID --level ID`. Revisar en particular: `CopyElement` con traslacion cero en muros, comportamiento de huecos alojados al partir, y `JoinGeometry` de muro contra suelo.
+
+
+## Evidencia en vivo (2026-12-14)
+
+- Revit 2021 (21.0.0.383) con el complemento 1.3.0.0 cargado, proyecto nuevo desde `DefaultMetric.rte` dedicado a esta validacion.
+- Resultado: **17/17 PASS, 0 FAIL, 0 SKIP**. Informe: `artifacts/live-v13/final/edicion/results.json`.
+- Suite automatica: `scripts/Test.ps1` 20/20, compilacion con 0 advertencias.
+- Hallazgo en vivo corregido: Revit aceptaba `LocationCurve.Curve` de recta a arco en un muro, confirmaba la transaccion y dejaba la curva sin cambiar. `set_location_curve` ahora verifica tipo y extremos tras regenerar; si no coinciden revierte el lote con `CURVE_CHANGE_NOT_APPLIED`. Casos `set_location_curve:line_to_arc_rejected` y `set_location_curve:arc_to_arc` en PASS.
