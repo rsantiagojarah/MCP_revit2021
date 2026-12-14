@@ -1,0 +1,63 @@
+version: 1
+project:
+  root: .
+  stacks: [csharp-net48-revit2021-addin, csharp-net10-mcp-server]
+  package_managers: [nuget]
+  monorepo: false
+  signals:
+    - RevitMcp2021.sln con 3 proyectos src y 2 proyectos tests
+    - Revit 2021 API desde RevitInstallDir (Directory.Build.props)
+    - Validaciones reales contra Revit con scripts/validate_*.py y scripts/mcp_client.py
+sdd:
+  artifact_store: 02-DOCS/wiki/sdd
+  execution_mode: interactive
+  registry_path: .rsc/skill-registry.json
+  review_budget:
+    line_budget: 400
+    file_budget: 12
+  delivery_strategy:
+    default: ask-on-risk
+testing:
+  strict_tdd: true
+  # Runner propio: tests/RevitMcp.Tests es una consola que ejecuta casos y sale con código != 0 si falla.
+  # No carga Revit: cubre protocolo, cola, catálogo, esquemas y condiciones de escritura.
+  # El comportamiento geométrico real solo se prueba con Revit abierto (scripts/validate_*.py).
+  runners: [revitmcp-tests-console, revit-live-python]
+  commands:
+    apply:
+      - powershell -File scripts/Build.ps1
+    verify:
+      - powershell -File scripts/Test.ps1 -SkipBuild
+    live_verify:
+      - python scripts/validate_authoring.py   # requiere Revit 2021 abierto con el complemento cargado
+phase_rules:
+  proposal: optional-on-ambiguity
+  specify: requires intent or proposal
+  plan: requires spec
+  tasks: requires plan and spec
+  analyze: requires spec plan tasks
+  implement: requires analyze pass, strict_tdd when testing.strict_tdd is true
+  verify: requires spec tasks evidence
+  archive: requires verify record and review/ship outcome
+models:
+  enabled: false              # opt-in master switch; false = honor session model, announce nothing
+  provider: anthropic         # which provider the tiers below resolve to
+  tiers:
+    heavy: claude-opus-5-5
+    balanced: claude-sonnet-5-5
+    light: claude-haiku-5-5
+  phases:
+    constitution: heavy
+    specify: balanced
+    clarify: balanced
+    plan: heavy
+    tasks: balanced
+    analyze: heavy
+    implement: balanced
+    verify: balanced
+    review: heavy
+    ship: light
+    debug: heavy
+    worktrees: light
+    sdd-init: light
+  overrides: {}               # per-phase tier overrides set by the user
